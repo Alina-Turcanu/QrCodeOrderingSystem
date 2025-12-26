@@ -7,11 +7,8 @@ import java.util.List;
 @Data
 public class OrderRequestDTO {
 
+    private Long restaurantTableId;
+    private List<OrderItemRequestDTO> items;
 
-    private Long userId;
-
-    private Long menuId;
-
-    private List<ProductOrderDTO> products;
 
 }

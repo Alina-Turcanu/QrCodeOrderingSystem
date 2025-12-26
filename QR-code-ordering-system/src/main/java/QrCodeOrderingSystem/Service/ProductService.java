@@ -1,20 +1,16 @@
 package QrCodeOrderingSystem.Service;
-
 import QrCodeOrderingSystem.DTO.ProductRequestDTO;
 import QrCodeOrderingSystem.DTO.ProductResponseDTO;
 import QrCodeOrderingSystem.Entities.Category;
-import QrCodeOrderingSystem.Entities.Menu;
 import QrCodeOrderingSystem.Entities.Product;
 import QrCodeOrderingSystem.Entities.Restaurant;
 import QrCodeOrderingSystem.Repositories.CategoryRepository;
 import QrCodeOrderingSystem.Repositories.MenuRepository;
 import QrCodeOrderingSystem.Repositories.ProductRepository;
 import QrCodeOrderingSystem.Repositories.RestaurantRepository;
-import lombok.Data;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -22,11 +18,8 @@ import java.util.stream.Collectors;
 public class ProductService {
 
     private ProductRepository productRepository;
-
     private RestaurantRepository restaurantRepository;
-
     private CategoryRepository categoryRepository;
-
     private MenuRepository menuRepository;
 
     @Autowired
@@ -40,10 +33,8 @@ public class ProductService {
     @Transactional
     public ProductResponseDTO addProduct(ProductRequestDTO productRequestDTO) {
         Product product = new Product();
-        //Menu menu = menuRepository.findById(productRequestDTO.getMenuId()).orElseThrow(() -> new RuntimeException("Menu not found"));
         Category category = categoryRepository.findById(productRequestDTO.getCategoryId()).orElseThrow(() -> new RuntimeException("Menu not found"));
         product.setName(productRequestDTO.getName());
-        //product.setMenu(menu);
         product.setCategory(category);
         product.setPrice(productRequestDTO.getPrice());
         Product savedProduct = productRepository.save(product);
@@ -54,7 +45,6 @@ public class ProductService {
         ProductResponseDTO productResponseDTO = new ProductResponseDTO();
         productResponseDTO.setId(product.getId());
         productResponseDTO.setName(product.getName());
-       // productResponseDTO.setMenuId(product.getMenu().getId());
         productResponseDTO.setCategoryId(product.getCategory().getId());
         productResponseDTO.setPrice(product.getPrice());
         return productResponseDTO;

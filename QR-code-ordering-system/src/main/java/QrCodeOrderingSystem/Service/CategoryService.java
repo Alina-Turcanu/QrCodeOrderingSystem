@@ -31,6 +31,7 @@ public class CategoryService {
         Category category = new Category();
         category.setName(categoryRequestDTO.getName());
         category.setMenu(menu);
+        categoryRepository.save(category);
         return new CategoryResponseDTO(category.getId(),category.getName());
     }
 

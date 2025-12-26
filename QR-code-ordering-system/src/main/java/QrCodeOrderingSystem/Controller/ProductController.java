@@ -3,7 +3,6 @@ package QrCodeOrderingSystem.Controller;
 
 import QrCodeOrderingSystem.DTO.ProductRequestDTO;
 import QrCodeOrderingSystem.DTO.ProductResponseDTO;
-import QrCodeOrderingSystem.Entities.Product;
 import QrCodeOrderingSystem.Service.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -16,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
     public class ProductController {
 
         private final ProductService productService;
+
 
     @PostMapping("/addProduct")
     public ResponseEntity<ProductResponseDTO>addProduct(@RequestBody ProductRequestDTO productRequestDTO){

@@ -1,112 +1,126 @@
 package QrCodeOrderingSystem.Service;
-
-
-import QrCodeOrderingSystem.DTO.OrderRequestDTO;
-import QrCodeOrderingSystem.DTO.OrderResponseDTO;
-import QrCodeOrderingSystem.DTO.ProductOrderDTO;
-import QrCodeOrderingSystem.DTO.ProductResponseDTO;
+import QrCodeOrderingSystem.DTO.*;
 import QrCodeOrderingSystem.Entities.*;
 import QrCodeOrderingSystem.Repositories.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class OrderService {
 
-    private final RestaurantRepository restaurantRepository;
-    private final MenuRepository menuRepository;
-    private final UserRepository userRepository;
-    private final OrderRepository orderRepository;
+    private RestaurantRepository restaurantRepository;
+    private MenuRepository menuRepository;
+    private OrderRepository orderRepository;
+    private RestaurantTableRepository restaurantTableRepository;
+    private ProductRepository productRepository;
 
 
     @Autowired
-    public OrderService(RestaurantRepository restaurantRepository, MenuRepository menuRepository, UserRepository userRepository, OrderRepository orderRepository) {
+    public OrderService(RestaurantTableRepository restaurantTableRepository, RestaurantRepository restaurantRepository, MenuRepository menuRepository, OrderRepository orderRepository, ProductRepository productRepository) {
+        this.restaurantTableRepository = restaurantTableRepository;
         this.restaurantRepository = restaurantRepository;
         this.menuRepository = menuRepository;
-        this.userRepository = userRepository;
         this.orderRepository = orderRepository;
+        this.productRepository = productRepository;
     }
 
-    @Transactional
-    public OrderResponseDTO addOrder(Long restaurantId, OrderRequestDTO orderRequestDTO) {
-        // 1️⃣ Găsește restaurantul și meniul
-        Restaurant restaurant = restaurantRepository.findById(restaurantId)
-                .orElseThrow(() -> new RuntimeException("Restaurant not found"));
-//
-        Menu menu = menuRepository.findById(orderRequestDTO.getMenuId())
-                .orElseThrow(() -> new RuntimeException("Menu not found"));
 
-        if (!menu.getRestaurant().getId().equals(restaurant.getId())) {
-            throw new RuntimeException("This menu does not belong to the given restaurant");
+    @Transactional
+    public OrderResponseDTO createOrder(OrderRequestDTO request) {
+        RestaurantTable restaurantTable = restaurantTableRepository.findById(request.getRestaurantTableId()).orElseThrow(() -> new RuntimeException("table not found"));
+        Order order = new Order();
+        order.setTable(restaurantTable);
+        order.setCreatedAt(LocalDateTime.now());
+        order.setOrderNumber(System.currentTimeMillis());
+        order.setRestaurant(restaurantTable.getRestaurant());
+        order.setStatus(OrderStatus.NEW);
+        List<OrderItem> orderItems = new ArrayList<>();
+
+        for (OrderItemRequestDTO itemDTO : request.getItems()) {
+
+            Product product = productRepository
+                    .findById(itemDTO.getProductId())
+                    .orElseThrow(() -> new RuntimeException("Invalid product"));
+
+            OrderItem item = new OrderItem();
+            item.setOrder(order);
+            item.setProduct(product);
+            item.setQuantity(itemDTO.getQuantity());
+
+            orderItems.add(item);
         }
 
-        //  2️⃣ Colectează toate produsele disponibile din meniuri
-        List<Product> availableProducts = menu.getCategories().stream()
-                .flatMap(category -> category.getProducts().stream())
-                .toList();
+        order.setItems(orderItems);
 
-        User user = userRepository.findById(orderRequestDTO.getUserId())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        orderRepository.save(order);
 
-        Order order = new Order();
-        order.setRestaurant(restaurant);
-        order.setClient(user);
-        order.setCreatedAt(LocalDateTime.now());
-        order.setStatus(OrderStatus.placed);
+        return mapToResponse(order);
+    }
 
-        // 3️⃣ Creează orderItems și extrage numele produselor într-un singur pas
-        List<OrderItem> orderItems = orderRequestDTO.getProducts().stream()
-                .map(productOrder -> {
-                    Product product = availableProducts.stream()
-                            .filter(p -> p.getName().equalsIgnoreCase(productOrder.getName()))
-                            .findFirst()
-                            .orElseThrow(() -> new RuntimeException(
-                                    "Product not found in this menu: " + productOrder.getName()));
 
-                    OrderItem item = new OrderItem();
-                    item.setProduct(product);
-                    item.setOrder(order);
-                    item.setQuantity(productOrder.getQuantity());
-                    return item;
+    private OrderResponseDTO mapToResponse(Order order) {
+
+        List<OrderItemResponseDTO> items = order.getItems().stream()
+                .map(item -> {
+                    OrderItemResponseDTO dto = new OrderItemResponseDTO();
+//                    dto.setProductId(item.getId());
+                    dto.setProductId(item.getProduct().getId());
+                    dto.setQuantity(item.getQuantity());
+                    return dto;
                 })
                 .toList();
 
-        order.setItems(orderItems);
-        orderRepository.save(order);
-
-        // 4️⃣ Creează DTO-ul de răspuns cu numele produselor sortate alfabetic
-        OrderResponseDTO orderResponseDTO = new OrderResponseDTO();
-        orderResponseDTO.setUserId(orderRequestDTO.getUserId());
-        orderResponseDTO.setMenuId(orderRequestDTO.getMenuId());
-
-        orderResponseDTO.setProducts(
-                orderItems.stream()
-                        .map(item -> item.getProduct().getName())
-                        .sorted()
-                        .toList()
-        );
-
-        return orderResponseDTO;
+        return new OrderResponseDTO(
+                order.getOrderNumber(),
+                order.getTable().getTableNumber(),
+                order.getRestaurant().getId(),
+                items);
     }
 
     @Transactional
-    public String changeStatus(Long orderId, OrderStatus orderStatus) {
-        Order order = orderRepository.findById(orderId).orElseThrow(() -> new RuntimeException("Order not found"));
-        order.setStatus(orderStatus);
-        return order.getStatus().name();
+    public void cancelOrder(Long orderId) {
+        orderRepository.deleteById(orderId);
     }
 
-    @Transactional
-    public String checkStatus(Long orderId) {
-        Order order = orderRepository.findById(orderId).orElseThrow(() -> new RuntimeException("Order with number " + orderId + " not found"));
-        return order.getStatus().toString();
+
+    public String payOrder(Long orderId, PaymentMethod method) {
+        Order order = orderRepository.findById(orderId).orElseThrow(() -> new RuntimeException("Comanda nu a fost gasita"));
+        if (method == PaymentMethod.CASH || method == PaymentMethod.CARD) {
+            order.setPaid(true);
+            order.setStatus(OrderStatus.PAID);
+            orderRepository.save(order);
+            return "Plata a fost efectuata cu succes prin " + method;
+        }
+        if (method == PaymentMethod.CASH) {
+            order.setPaid(true);
+            order.setStatus(OrderStatus.PAID);
+            orderRepository.save(order);
+
+            return "Plata cash a fost inregistrata cu succes";
+        }
+        if (method == PaymentMethod.CARD) {
+            boolean paymentSuccess = processCardPayment(order);
+
+            if (paymentSuccess) {
+                order.setPaid(true);
+                order.setStatus(OrderStatus.PAID);
+                orderRepository.save(order);
+                return "Plata cu cardul a fost efectuata cu succes";
+            } else {
+                return "Plata cu cardul a esuat";
+            }
+        }
+            return "Plata nu a reusit";
+    }
+    private boolean processCardPayment(Order order) {
+        return true;
     }
 
 
 }
+
+

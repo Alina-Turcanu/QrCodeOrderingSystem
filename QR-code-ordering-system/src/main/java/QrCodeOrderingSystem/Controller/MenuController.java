@@ -2,7 +2,6 @@ package QrCodeOrderingSystem.Controller;
 
 
 import QrCodeOrderingSystem.DTO.*;
-import QrCodeOrderingSystem.Entities.Menu;
 import QrCodeOrderingSystem.Service.CategoryService;
 import QrCodeOrderingSystem.Service.MenuService;
 import QrCodeOrderingSystem.Service.ProductService;
@@ -38,32 +37,12 @@ public class MenuController {
     }
 
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<String> deleteMenu(@PathVariable Long id) {
-        menuService.deleteMenu(id);
-        return ResponseEntity.ok("Meniul cu id-ul " + id + " a fost sters");
-    }
 
     @GetMapping("/{id}/getQr")
     public ResponseEntity<Resource> getMenuQrCode(@PathVariable Long id) {
         Resource qr = menuService.getMenuQrCode(id);
         return ResponseEntity.ok(qr);
     }
-
-    @PostMapping("/{menuId}/addCategory")
-    public ResponseEntity<CategoryResponseDTO> addCategory(@PathVariable Long menuId, @RequestBody CategoryRequestDTO categoryRequestDTO) {
-        CategoryResponseDTO category = categoryService.addCategory(menuId, categoryRequestDTO);
-        return ResponseEntity.ok(category);
-    }
-
-
-    @DeleteMapping("/deleteCategory/{id}")
-    public ResponseEntity<String> deleteCategory(@PathVariable Long id) {
-        categoryService.deleteCategory(id);
-        return ResponseEntity.ok("Categoria cu id-ul " + id + " a fost stearsa");
-    }
-
-
 }
 
 

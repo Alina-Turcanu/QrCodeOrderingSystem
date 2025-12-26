@@ -5,7 +5,6 @@ import QrCodeOrderingSystem.Entities.QRCodeGenerator;
 import org.springframework.stereotype.Service;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

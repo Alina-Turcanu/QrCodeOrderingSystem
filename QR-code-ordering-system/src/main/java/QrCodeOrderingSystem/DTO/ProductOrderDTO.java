@@ -3,9 +3,9 @@ package QrCodeOrderingSystem.DTO;
 public class ProductOrderDTO {
 
         private String name;
-        private int quantity; // câte bucăți dorește clientul
+        private int quantity;
 
-        // constructori, getter, setter
+
         public ProductOrderDTO() {}
 
         public ProductOrderDTO(String name, int quantity) {

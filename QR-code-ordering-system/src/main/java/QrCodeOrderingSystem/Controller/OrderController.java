@@ -2,12 +2,9 @@ package QrCodeOrderingSystem.Controller;
 
 import QrCodeOrderingSystem.DTO.OrderRequestDTO;
 import QrCodeOrderingSystem.DTO.OrderResponseDTO;
-import QrCodeOrderingSystem.Entities.Order;
-import QrCodeOrderingSystem.Entities.OrderStatus;
-import QrCodeOrderingSystem.Entities.StatusRequest;
+import QrCodeOrderingSystem.Entities.PaymentMethod;
 import QrCodeOrderingSystem.Service.OrderService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,7 +12,7 @@ import java.util.Arrays;
 
 
 @RestController
-@RequestMapping("/order")
+@RequestMapping("/orders")
 public class OrderController {
 
     private OrderService orderService;
@@ -26,15 +23,21 @@ public class OrderController {
         this.orderService = orderService;
     }
 
-    @PostMapping("addOrder/{restaurantId}")
-    public ResponseEntity<OrderResponseDTO> addOrder(@PathVariable Long restaurantId, @RequestBody OrderRequestDTO orderRequestDTO) {
-        OrderResponseDTO orderResponseDTO = orderService.addOrder(restaurantId, orderRequestDTO);
+    @PostMapping("/addOrder")
+    public ResponseEntity<OrderResponseDTO> addOrder(@RequestBody OrderRequestDTO orderRequestDTO) {
+        OrderResponseDTO orderResponseDTO = orderService.createOrder(orderRequestDTO);
         return ResponseEntity.ok(orderResponseDTO);
     }
 
+    @DeleteMapping("/cancelOrder/{orderId}")
+    public ResponseEntity<String>cancelOrder(@PathVariable Long orderId){
+        orderService.cancelOrder(orderId);
+        return ResponseEntity.ok("Comanda cu numarul "+ orderId + " a fost anulata");
+    }
 
-    @GetMapping("/{orderId}/status")
-    public ResponseEntity<String> checkOrderStatus(@PathVariable Long orderId) {
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body("Statusul comenzii cu numarul " + orderId + " este: " + orderService.checkStatus(orderId));
+    @PostMapping("/payOrder/{orderId}")
+    public ResponseEntity<String>payOrder(@PathVariable Long orderId, @RequestParam PaymentMethod paymentMethod){
+        return ResponseEntity.ok(orderService.payOrder(orderId,paymentMethod));
+
     }
 }

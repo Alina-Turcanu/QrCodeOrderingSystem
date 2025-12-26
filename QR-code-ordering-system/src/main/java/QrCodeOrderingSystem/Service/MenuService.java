@@ -2,22 +2,14 @@ package QrCodeOrderingSystem.Service;
 
 import QrCodeOrderingSystem.DTO.MenuRequestDTO;
 import QrCodeOrderingSystem.DTO.MenuResponseDTO;
-import QrCodeOrderingSystem.DTO.RestaurantResponseDTO;
 import QrCodeOrderingSystem.Entities.Menu;
-import QrCodeOrderingSystem.Entities.QRCodeGenerator;
 import QrCodeOrderingSystem.Entities.Restaurant;
 import QrCodeOrderingSystem.Repositories.MenuRepository;
 import QrCodeOrderingSystem.Repositories.RestaurantRepository;
 import org.springframework.core.io.Resource;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.google.zxing.WriterException;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-
-import java.io.IOException;
 
 @Service
 public class MenuService {
@@ -35,10 +27,8 @@ public class MenuService {
     }
 
     @Transactional
-    public MenuResponseDTO addMenu(Long restaurantId,MenuRequestDTO menuRequestDTO) {
-        Restaurant restaurant = restaurantRepository.findById(restaurantId)
-                .orElseThrow(() -> new RuntimeException("Restaurantul nu a fost găsit"));
-
+    public MenuResponseDTO addMenu(MenuRequestDTO menuRequestDTO) {
+        Restaurant restaurant=restaurantRepository.findById(menuRequestDTO.getRestaurantId()).orElseThrow(()->new RuntimeException("Restaurantul nu a fost gasit"));
         Menu menu = new Menu();
         menu.setName(menuRequestDTO.getName());
         menu.setRestaurant(restaurant);
@@ -74,7 +64,6 @@ public class MenuService {
         if (menu.getQrCodePath() == null) {
             throw new RuntimeException("Codul QR nu a fost generat pentru acest meniu.");
         }
-
         Resource resource = qrCodeService.loadQrCodeAsResource(menu.getQrCodePath());
 
         return resource;

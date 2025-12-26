@@ -16,9 +16,6 @@ public class Product {
 
     private String name;
 
-
-   // private Menu menu;
-
     private Double price;
 
     @ManyToOne
