@@ -1,0 +1,13 @@
+package QrCodeOrderingSystem.DTO;
+
+
+import lombok.Data;
+
+@Data
+public class UserRequestDTO {
+
+    private String name;
+
+    private String email;
+
+}
